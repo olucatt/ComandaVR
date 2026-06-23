@@ -1,0 +1,8 @@
+{
+  "name": "Comanda VR",
+  "short_name": "Comanda VR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F1ECDD",
+  "theme_color": "#F1ECDD"
+}
