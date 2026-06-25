@@ -105,11 +105,8 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
         .font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
         .font-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+        h1 { color: #2C2620 !important; }
         .dotted-leader { flex: 1; border-bottom: 1px dotted ${COLORS.rule}; margin: 0 6px; transform: translateY(-3px); }
-        .torn-edge { background-image: radial-gradient(circle at 6px 6px, ${COLORS.paper} 6px, transparent 6px); background-size: 12px 12px; background-position: bottom; height: 6px; }
-        input:focus, button:focus { outline: 2px solid ${COLORS.accent}; outline-offset: 1px; }
-        @keyframes billLoss { 0% { transform: scale(1) rotate(0deg); opacity: 1; background-color: ${COLORS.negative}; } 40% { transform: scale(1.15) rotate(-4deg); opacity: 1; background-color: ${COLORS.negative}; } 100% { transform: scale(0.9) rotate(0deg); opacity: 0.25; } }
-        .bill-flash { animation: billLoss 0.85s ease-out forwards; }
       `}</style>
       <div className="max-w-md mx-auto px-4 py-6">
         <div className="flex items-start justify-between mb-5">
