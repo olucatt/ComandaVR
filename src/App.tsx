@@ -163,7 +163,7 @@ export default function App() {
         <div className={`mb-5 p-4 rounded-md border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}>
           <div className="flex items-baseline justify-between mb-2"><h2 className="font-display font-bold text-sm">Maço do mês</h2><span className={`font-mono text-xs ${pctSpent > 1 ? "text-[#B23A2E]" : darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>{Math.round(pctSpent * 100)}% gasto</span></div>
           <div className="grid grid-cols-10 gap-1 mb-3">
-            {Array.from({ length: TOTAL_BILLS }).map((_, i) => <div key={i} className={`h-5 rounded-sm ${flashIndices.has(i) ? "bill-flash" : ""}`} style={flashIndices.has(i) ? {} : i >= currentBillsRemaining ? { border: `1px dashed ${darkMode ? "#44403c" : "#D8CFB8"}`, opacity: 0.5 } : { backgroundColor: "#C97A1A" }} />)}
+            {Array.from({ length: TOTAL_BILLS }).map((_, i) => <div key={i} className={`h-5 rounded-sm flex items-center justify-center text-[10px] font-bold select-none ${flashIndices.has(i) ? "bill-flash" : ""}`} style={flashIndices.has(i) ? { color: "rgba(255,255,255,0.8)" } : i >= currentBillsRemaining ? { border: `1px dashed ${darkMode ? "#44403c" : "#D8CFB8"}`, opacity: 0.5, color: darkMode ? "#44403c" : "#D8CFB8" } : { backgroundColor: "#C97A1A", color: "rgba(255,255,255,0.5)" }}>$</div>)}
           </div>
           <div className={`h-2.5 rounded-full overflow-hidden mb-1.5 ${darkMode ? "bg-stone-700" : "bg-[#D8CFB8]"}`}><div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, pctSpent * 100)}%`, backgroundColor: pctSpent > 1 ? "#B23A2E" : pctSpent > 0.85 ? "#C97A1A" : "#2F6B4F" }} /></div>
         </div>
