@@ -105,7 +105,7 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
         .font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
         .font-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
-        h1 { color: #2C2620 !important; }
+        h1, h2 { color: #2C2620 !important; }
         .dotted-leader { flex: 1; border-bottom: 1px dotted ${COLORS.rule}; margin: 0 6px; transform: translateY(-3px); }
       `}</style>
       <div className="max-w-md mx-auto px-4 py-6">
