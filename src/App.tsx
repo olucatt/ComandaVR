@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Settings2, Plus, Trash2, Receipt, X, Save } from "lucide-react";
-
-const COLORS = { paper: "#F1ECDD", card: "#FFFDF6", ink: "#2C2620", inkSoft: "#8A8175", rule: "#D8CFB8", positive: "#2F6B4F", negative: "#B23A2E", accent: "#C97A1A", accentSoft: "#F1D9AE" };
+import { Settings2, Plus, Trash2, Receipt, X, Save, Sun, Moon } from "lucide-react";
 
 const fmtBRL = (n) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number.isFinite(n) ? n : 0);
 const fmtDateShort = (d) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
@@ -33,14 +31,28 @@ export default function App() {
   const [noteInput, setNoteInput] = useState("");
   const [formError, setFormError] = useState("");
   const [flashIndices, setFlashIndices] = useState(new Set());
+  const [darkMode, setDarkMode] = useState(false);
   const TOTAL_BILLS = 20;
 
   useEffect(() => {
     let loadedConfig = DEFAULT_CONFIG; let loadedExpenses = [];
     try { const c = localStorage.getItem("vr-config"); if (c) loadedConfig = { ...DEFAULT_CONFIG, ...JSON.parse(c) }; } catch (e) {}
     try { const e = localStorage.getItem("vr-expenses"); if (e) loadedExpenses = JSON.parse(e); } catch (e) {}
+    
+    // Checar preferência de tema escura salva ou do sistema
+    const savedTheme = localStorage.getItem("vr-theme");
+    if (savedTheme === "dark" || (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+      setDarkMode(true);
+    }
+
     setConfig(loadedConfig); setDraftConfig(loadedConfig); setExpenses(loadedExpenses); setLoading(false);
   }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = !darkMode;
+    setDarkMode(nextTheme);
+    localStorage.setItem("vr-theme", nextTheme ? "dark" : "light");
+  };
 
   const persistExpenses = useCallback((next) => {
     setExpenses(next);
@@ -97,74 +109,90 @@ export default function App() {
 
   const removeExpense = (id) => persistExpenses(expenses.filter((e) => e.id !== id));
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: COLORS.paper, color: COLORS.inkSoft }}><p className="text-sm font-mono">Carregando...</p></div>;
+  if (loading) return <div className={`min-h-screen flex items-center justify-center ${darkMode ? "bg-stone-900 text-stone-400" : "bg-[#F1ECDD] text-[#8A8175]"}`}><p className="text-sm font-mono">Carregando...</p></div>;
 
   return (
-    <div className="min-h-screen w-full pb-10" style={{ backgroundColor: COLORS.paper, color: COLORS.ink }}>
+    <div className={`min-h-screen w-full pb-24 transition-colors duration-200 ${darkMode ? "bg-stone-900 text-stone-100" : "bg-[#F1ECDD] text-[#2C2620]"}`}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
         .font-display { font-family: 'Space Grotesk', system-ui, sans-serif; }
         .font-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
-        h1, h2 { color: #2C2620 !important; }
-        .dotted-leader { flex: 1; border-bottom: 1px dotted ${COLORS.rule}; margin: 0 6px; transform: translateY(-3px); }
+        .dotted-leader { flex: 1; border-bottom: 1px dotted ${darkMode ? "#44403c" : "#D8CFB8"}; margin: 0 6px; transform: translateY(-3px); }
+        .torn-edge { background-image: radial-gradient(circle at 6px 6px, ${darkMode ? "#1c1917" : "#F1ECDD"} 6px, transparent 6px); background-size: 12px 12px; background-position: bottom; height: 6px; }
+        input:focus, button:focus { outline: 2px solid #C97A1A; outline-offset: 1px; }
+        @keyframes billLoss { 0% { transform: scale(1) rotate(0deg); opacity: 1; background-color: #B23A2E; } 40% { transform: scale(1.15) rotate(-4deg); opacity: 1; background-color: #B23A2E; } 100% { transform: scale(0.9) rotate(0deg); opacity: 0.25; } }
+        .bill-flash { animation: billLoss 0.85s ease-out forwards; }
       `}</style>
+      
       <div className="max-w-md mx-auto px-4 py-6">
         <div className="flex items-start justify-between mb-5">
-          <div><h1 className="font-display font-bold text-2xl tracking-tight">Comanda VR</h1><p className="font-mono text-xs" style={{ color: COLORS.inkSoft }}>controle diário</p></div>
-          <button onClick={() => setSettingsOpen((s) => !s)} className="p-2 rounded-full" style={{ backgroundColor: COLORS.card, border: `1px solid ${COLORS.rule}` }}><Settings2 size={18} color={COLORS.ink} /></button>
+          <div>
+            <h1 className="font-display font-bold text-2xl tracking-tight">Comanda VR</h1>
+            <p className={`font-mono text-xs ${darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>controle diário</p>
+          </div>
+          <button onClick={() => setSettingsOpen((s) => !s)} className={`p-2 rounded-full border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}><Settings2 size={18} /></button>
         </div>
         
         {settingsOpen && (
-          <div className="mb-5 p-4 rounded-md" style={{ backgroundColor: COLORS.card, border: `1px solid ${COLORS.rule}` }}>
-            <div className="flex items-center justify-between mb-3"><h2 className="font-display font-bold text-sm">Configurações</h2><button onClick={() => setSettingsOpen(false)}><X size={16} color={COLORS.inkSoft} /></button></div>
-            <label className="block text-xs font-mono mb-1" style={{ color: COLORS.inkSoft }}>Valor mensal (R$)</label>
-            <input type="number" value={draftConfig.monthlyValue} onChange={(ev) => setDraftConfig((c) => ({ ...c, monthlyValue: ev.target.value }))} className="w-full mb-3 px-3 py-2 rounded font-mono text-sm border bg-white" />
-            <label className="block text-xs font-mono mb-1" style={{ color: COLORS.inkSoft }}>Dia do crédito</label>
-            <input type="number" min="1" max="28" value={draftConfig.creditDay} onChange={(ev) => setDraftConfig((c) => ({ ...c, creditDay: ev.target.value }))} className="w-full mb-3 px-3 py-2 rounded font-mono text-sm border bg-white" />
+          <div className={`mb-5 p-4 rounded-md border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}>
+            <div className="flex items-center justify-between mb-3"><h2 className="font-display font-bold text-sm">Configurações</h2><button onClick={() => setSettingsOpen(false)}><X size={16} /></button></div>
+            <label className={`block text-xs font-mono mb-1 ${darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>Valor mensal (R$)</label>
+            <input type="number" value={draftConfig.monthlyValue} onChange={(ev) => setDraftConfig((c) => ({ ...c, monthlyValue: ev.target.value }))} className={`w-full mb-3 px-3 py-2 rounded font-mono text-sm border ${darkMode ? "bg-stone-900 border-stone-700 text-white" : "bg-white border-stone-300"}`} />
+            <label className={`block text-xs font-mono mb-1 ${darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>Dia do crédito</label>
+            <input type="number" min="1" max="28" value={draftConfig.creditDay} onChange={(ev) => setDraftConfig((c) => ({ ...c, creditDay: ev.target.value }))} className={`w-full mb-3 px-3 py-2 rounded font-mono text-sm border ${darkMode ? "bg-stone-900 border-stone-700 text-white" : "bg-white border-stone-300"}`} />
             <label className="flex items-center gap-2 mb-4 text-sm"><input type="checkbox" checked={draftConfig.businessDaysOnly} onChange={(ev) => setDraftConfig((c) => ({ ...c, businessDaysOnly: ev.target.checked }))} /><span>Só dias úteis</span></label>
-            <button onClick={saveSettings} className="w-full flex items-center justify-center gap-2 py-2 rounded font-display font-bold text-sm" style={{ backgroundColor: COLORS.accent, color: "#fff" }}><Save size={15} /> Salvar</button>
-            {saveNote && <p className="text-xs text-center mt-2" style={{ color: COLORS.positive }}>{saveNote}</p>}
+            <button onClick={saveSettings} className="w-full flex items-center justify-center gap-2 py-2 rounded font-display font-bold text-sm bg-[#C97A1A] text-white"><Save size={15} /> Salvar</button>
+            {saveNote && <p className="text-xs text-center mt-2 text-[#2F6B4F]">{saveNote}</p>}
           </div>
         )}
 
-        <div className="rounded-md mb-5 overflow-hidden" style={{ backgroundColor: COLORS.card, border: `1px solid ${COLORS.rule}` }}>
+        <div className={`rounded-md mb-5 overflow-hidden border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}>
           <div className="px-5 pt-4 pb-3">
-            <div className="flex justify-between items-baseline mb-1"><span className="font-mono text-xs" style={{ color: COLORS.inkSoft }}>Ciclo atual</span><span className="font-mono text-xs" style={{ color: COLORS.inkSoft }}>{fmtDateShort(cycleStart)} – {fmtDateShort(addDays(cycleEnd, -1))}</span></div>
-            <div className="text-center my-4"><div className="font-display font-bold text-4xl" style={{ color: saldo < 0 ? COLORS.negative : COLORS.positive }}>{fmtBRL(saldo)}</div><div className="font-mono text-xs mt-1" style={{ color: COLORS.inkSoft }}>{saldo < 0 ? "negativo no ciclo" : "disponível hoje"}</div></div>
-            <div className="border-t pt-3" style={{ borderColor: COLORS.rule, borderStyle: "dashed" }}>
-              <div className="flex items-baseline mb-1.5 font-mono text-sm"><span style={{ color: COLORS.inkSoft }}>Acumulado até hoje</span><span className="dotted-leader" /><span>{fmtBRL(accumulated)}</span></div>
-              <div className="flex items-baseline mb-1.5 font-mono text-sm"><span style={{ color: COLORS.inkSoft }}>Gasto no ciclo</span><span className="dotted-leader" /><span>{fmtBRL(totalSpent)}</span></div>
-              <div className="flex items-baseline font-mono text-sm"><span style={{ color: COLORS.inkSoft }}>Valor diário base</span><span className="dotted-leader" /><span>{fmtBRL(dailyRate)}</span></div>
+            <div className="flex justify-between items-baseline mb-1"><span className={`font-mono text-xs ${darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>Ciclo atual</span><span className={`font-mono text-xs ${darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>{fmtDateShort(cycleStart)} – {fmtDateShort(addDays(cycleEnd, -1))}</span></div>
+            <div className="text-center my-4"><div className={`font-display font-bold text-4xl ${saldo < 0 ? "text-[#B23A2E]" : "text-[#2F6B4F]"}`}>{fmtBRL(saldo)}</div><div className={`font-mono text-xs mt-1 ${darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>{saldo < 0 ? "negativo no ciclo" : "disponível hoje"}</div></div>
+            <div className={`border-t pt-3 ${darkMode ? "border-stone-700" : "border-[#D8CFB8]"}`} style={{ borderStyle: "dashed" }}>
+              <div className="flex items-baseline mb-1.5 font-mono text-sm"><span className={darkMode ? "text-stone-400" : "text-[#8A8175]"}>Acumulado até hoje</span><span className="dotted-leader" /><span>{fmtBRL(accumulated)}</span></div>
+              <div className="flex items-baseline mb-1.5 font-mono text-sm"><span className={darkMode ? "text-stone-400" : "text-[#8A8175]"}>Gasto no ciclo</span><span className="dotted-leader" /><span>{fmtBRL(totalSpent)}</span></div>
+              <div className="flex items-baseline font-mono text-sm"><span className={darkMode ? "text-stone-400" : "text-[#8A8175]"}>Valor diário base</span><span className="dotted-leader" /><span>{fmtBRL(dailyRate)}</span></div>
             </div>
-            <p className="font-mono text-xs italic mt-3 pt-2 border-t" style={{ color: COLORS.inkSoft, borderColor: COLORS.rule, borderStyle: "dashed" }}>{daysLeftInclToday} {config.businessDaysOnly ? "dia(s) útil(eis)" : "dia(s)"} restantes · ideal: <strong style={{ color: suggestedPerDay < 0 ? COLORS.negative : COLORS.ink }}>{fmtBRL(suggestedPerDay)}</strong>/dia.</p>
+            <p className={`font-mono text-xs italic mt-3 pt-2 border-t ${darkMode ? "border-stone-700 text-stone-400" : "border-[#D8CFB8] text-[#8A8175]"}`} style={{ borderStyle: "dashed" }}>{daysLeftInclToday} {config.businessDaysOnly ? "dia(s) útil(eis)" : "dia(s)"} restantes · ideal: <strong className={suggestedPerDay < 0 ? "text-[#B23A2E]" : ""}>{fmtBRL(suggestedPerDay)}</strong>/dia.</p>
           </div>
           <div className="torn-edge" />
         </div>
 
-        <div className="mb-5 p-4 rounded-md" style={{ backgroundColor: COLORS.card, border: `1px solid ${COLORS.rule}` }}>
-          <div className="flex items-baseline justify-between mb-2"><h2 className="font-display font-bold text-sm">Maço do mês</h2><span className="font-mono text-xs" style={{ color: pctSpent > 1 ? COLORS.negative : COLORS.inkSoft }}>{Math.round(pctSpent * 100)}% gasto</span></div>
+        <div className={`mb-5 p-4 rounded-md border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}>
+          <div className="flex items-baseline justify-between mb-2"><h2 className="font-display font-bold text-sm">Maço do mês</h2><span className={`font-mono text-xs ${pctSpent > 1 ? "text-[#B23A2E]" : darkMode ? "text-stone-400" : "text-[#8A8175]"}`}>{Math.round(pctSpent * 100)}% gasto</span></div>
           <div className="grid grid-cols-10 gap-1 mb-3">
-            {Array.from({ length: TOTAL_BILLS }).map((_, i) => <div key={i} className={`h-5 rounded-sm ${flashIndices.has(i) ? "bill-flash" : ""}`} style={flashIndices.has(i) ? {} : i >= currentBillsRemaining ? { border: `1px dashed ${COLORS.rule}`, opacity: 0.5 } : { backgroundColor: COLORS.accent }} />)}
+            {Array.from({ length: TOTAL_BILLS }).map((_, i) => <div key={i} className={`h-5 rounded-sm ${flashIndices.has(i) ? "bill-flash" : ""}`} style={flashIndices.has(i) ? {} : i >= currentBillsRemaining ? { border: `1px dashed ${darkMode ? "#44403c" : "#D8CFB8"}`, opacity: 0.5 } : { backgroundColor: "#C97A1A" }} />)}
           </div>
-          <div className="h-2.5 rounded-full overflow-hidden mb-1.5" style={{ backgroundColor: COLORS.rule }}><div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, pctSpent * 100)}%`, backgroundColor: pctSpent > 1 ? COLORS.negative : pctSpent > 0.85 ? COLORS.accent : COLORS.positive }} /></div>
+          <div className={`h-2.5 rounded-full overflow-hidden mb-1.5 ${darkMode ? "bg-stone-700" : "bg-[#D8CFB8]"}`}><div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, pctSpent * 100)}%`, backgroundColor: pctSpent > 1 ? "#B23A2E" : pctSpent > 0.85 ? "#C97A1A" : "#2F6B4F" }} /></div>
         </div>
 
-        <form onSubmit={addExpense} className="mb-5 p-4 rounded-md" style={{ backgroundColor: COLORS.card, border: `1px solid ${COLORS.rule}` }}>
+        <form onSubmit={addExpense} className={`mb-5 p-4 rounded-md border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}>
           <h2 className="font-display font-bold text-sm mb-3">Lançar gasto</h2>
           <div className="flex gap-2 mb-2">
-            <input type="number" step="0.01" placeholder="R$ 0,00" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className="w-28 px-3 py-2 rounded font-mono text-sm border bg-white" />
-            <input type="date" value={dateInput} onChange={(e) => setDateInput(e.target.value)} className="flex-1 px-3 py-2 rounded font-mono text-sm border bg-white" />
+            <input type="number" step="0.01" placeholder="R$ 0,00" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} className={`w-28 px-3 py-2 rounded font-mono text-sm border ${darkMode ? "bg-stone-900 border-stone-700 text-white" : "bg-white border-stone-300"}`} />
+            <input type="date" value={dateInput} onChange={(e) => setDateInput(e.target.value)} className={`flex-1 px-3 py-2 rounded font-mono text-sm border ${darkMode ? "bg-stone-900 border-stone-700 text-white" : "bg-white border-stone-300"}`} />
           </div>
-          <input type="text" placeholder="Nota (ex.: almoço)" value={noteInput} onChange={(e) => setNoteInput(e.target.value)} className="w-full mb-3 px-3 py-2 rounded font-mono text-sm border bg-white" />
-          {formError && <p className="text-xs mb-2" style={{ color: COLORS.negative }}>{formError}</p>}
-          <button type="submit" className="w-full flex items-center justify-center gap-2 py-2 rounded font-display font-bold text-sm" style={{ backgroundColor: COLORS.accent, color: "#fff" }}><Plus size={16} /> Lançar</button>
+          <input type="text" placeholder="Nota (ex.: almoço)" value={noteInput} onChange={(e) => setNoteInput(e.target.value)} className={`w-full mb-3 px-3 py-2 rounded font-mono text-sm border ${darkMode ? "bg-stone-900 border-stone-700 text-white" : "bg-white border-stone-300"}`} />
+          {formError && <p className="text-xs mb-2 text-[#B23A2E]">{formError}</p>}
+          <button type="submit" className="w-full flex items-center justify-center gap-2 py-2 rounded font-display font-bold text-sm bg-[#C97A1A] text-white"><Plus size={16} /> Lançar</button>
         </form>
 
-        <div className="p-4 rounded-md" style={{ backgroundColor: COLORS.card, border: `1px solid ${COLORS.rule}` }}>
+        <div className={`p-4 rounded-md border ${darkMode ? "bg-stone-800 border-stone-700" : "bg-[#FFFDF6] border-[#D8CFB8]"}`}>
           <div className="flex items-center justify-between mb-3"><h2 className="font-display font-bold text-sm flex items-center gap-1.5"><Receipt size={15} /> Histórico</h2></div>
-          {cycleExpenses.length === 0 ? <p className="font-mono text-xs italic" style={{ color: COLORS.inkSoft }}>Nenhum gasto.</p> : <ul className="space-y-2">{cycleExpenses.map((e) => { const d = new Date(e.date + "T00:00:00"); return <li key={e.id} className="flex items-baseline font-mono text-sm gap-2"><span style={{ color: COLORS.inkSoft, minWidth: "62px" }}>{fmtWeekday(d)} {fmtDateShort(d)}</span><span className="truncate">{e.note || "Gasto"}</span><span className="dotted-leader" /><span className="shrink-0">{fmtBRL(e.amount)}</span><button onClick={() => removeExpense(e.id)} className="ml-1 shrink-0"><Trash2 size={14} color={COLORS.negative} /></button></li>; })}</ul>}
+          {cycleExpenses.length === 0 ? <p className={`font-mono text-xs italic ${darkMode ? "text-stone-500" : "text-[#8A8175]"}`}>Nenhum gasto.</p> : <ul className="space-y-2">{cycleExpenses.map((e) => { const d = new Date(e.date + "T00:00:00"); return <li key={e.id} className="flex items-baseline font-mono text-sm gap-2"><span className={darkMode ? "text-stone-400" : "text-[#8A8175]"} style={{ minWidth: "62px" }}>{fmtWeekday(d)} {fmtDateShort(d)}</span><span className="truncate">{e.note || "Gasto"}</span><span className="dotted-leader" /><span className="shrink-0">{fmtBRL(e.amount)}</span><button onClick={() => removeExpense(e.id)} className="ml-1 shrink-0 text-[#B23A2E]"><Trash2 size={14} /></button></li>; })}</ul>}
         </div>
       </div>
+
+      {/* Botão de Alternar Modo Claro / Escuro */}
+      <button 
+        onClick={toggleTheme} 
+        className={`fixed bottom-6 right-6 p-3 rounded-full shadow-lg border transition-transform active:scale-95 ${darkMode ? "bg-stone-800 border-stone-700 text-amber-400" : "bg-white border-[#D8CFB8] text-stone-700"}`}
+        aria-label="Alternar tema"
+      >
+        {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+      </button>
     </div>
   );
 }
